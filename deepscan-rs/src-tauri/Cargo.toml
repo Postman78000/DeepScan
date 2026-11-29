@@ -1,0 +1,20 @@
+[package]
+name = "deepscan-desktop"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+default-run = "deepscan"
+
+[[bin]]
+name = "deepscan"
+path = "src/main.rs"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+deepscan-core = { path = "../crates/core" }
+tauri = { version = "2", features = [] }
+tauri-plugin-dialog = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"

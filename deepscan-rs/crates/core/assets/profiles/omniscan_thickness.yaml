@@ -1,0 +1,45 @@
+id: omniscan_thickness
+label: "OmniScan — épaisseur"
+family: ultrasound
+quantity: thickness
+unit: mm
+detect:
+  required_keys: ["Scan Qty.(sample)"]
+  type_contains: "Thickness"
+header_keys:
+  - {name: "Scan Qty.(sample)", type: int, required: true}
+  - {name: "Index Qty. (sample)", type: int, required: true}
+  - {name: "Scan Resol. (mm)", type: float, required: true}
+  - {name: "Index Resol. (mm)", type: float, required: true}
+  - {name: "Type", required: true}
+  - {name: "ScanStart (mm)", type: float}
+  - {name: "IndexStart (mm)", type: float}
+  - {name: "Min Thickness (mm)", type: float}
+  - {name: "Max Thickness (mm)", type: float}
+  - {name: "Inspection Date"}
+  - {name: "Group"}
+  - {name: "Focal Law"}
+  - {name: "Gate"}
+grid:
+  scan_qty: "Scan Qty.(sample)"
+  index_qty: "Index Qty. (sample)"
+  scan_step: "Scan Resol. (mm)"
+  index_step: "Index Resol. (mm)"
+  origin: labels
+axes:
+  first_row: index_max
+layout:
+  labels: both
+no_data: ["---", "ND"]
+valid_range: {min: 0, max: 200}
+expected_range:
+  min: {key: "Min Thickness (mm)"}
+  max: {key: "Max Thickness (mm)"}
+header_range:
+  min: {key: "Min Thickness (mm)"}
+  max: {key: "Max Thickness (mm)"}
+parameters:
+  nominal_thickness: {key: "Wall Thick. (mm)"}
+  sound_velocity: 5920
+display:
+  palette: rainbow256

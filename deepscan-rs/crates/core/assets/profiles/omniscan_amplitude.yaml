@@ -1,0 +1,44 @@
+id: omniscan_amplitude
+label: "OmniScan — amplitude"
+family: ultrasound
+quantity: amplitude
+unit: "%"
+detect:
+  required_keys: ["Scan Qty.(sample)"]
+  type_contains: "Amplitude"
+header_keys:
+  - {name: "Scan Qty.(sample)", type: int, required: true}
+  - {name: "Index Qty. (sample)", type: int, required: true}
+  - {name: "Scan Resol. (mm)", type: float, required: true}
+  - {name: "Index Resol. (mm)", type: float, required: true}
+  - {name: "Type", required: true}
+  - {name: "Ampl. Start (%)", type: float, required: true}
+  - {name: "Ampl. End (%)", type: float, required: true}
+  - {name: "ScanStart (mm)", type: float}
+  - {name: "IndexStart (mm)", type: float}
+  - {name: "Inspection Date"}
+  - {name: "Group"}
+  - {name: "Focal Law"}
+  - {name: "Gate"}
+grid:
+  scan_qty: "Scan Qty.(sample)"
+  index_qty: "Index Qty. (sample)"
+  scan_step: "Scan Resol. (mm)"
+  index_step: "Index Resol. (mm)"
+  origin: labels
+axes:
+  first_row: index_max
+layout:
+  labels: both
+no_data: ["---"]
+valid_range:
+  min: {key: "Ampl. Start (%)"}
+  max: {key: "Ampl. End (%)"}
+header_range:
+  min: {key: "Ampl. Start (%)"}
+  max: {key: "Ampl. End (%)"}
+saturation: true
+parameters:
+  sound_velocity: 5920
+display:
+  palette: grayscale256

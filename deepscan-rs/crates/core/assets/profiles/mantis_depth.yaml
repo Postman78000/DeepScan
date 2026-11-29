@@ -1,0 +1,51 @@
+id: mantis_depth
+label: "Mantis — profondeur"
+family: ultrasound
+quantity: depth
+unit: mm
+detect:
+  required_keys: ["ScanQty (sample)"]
+header_keys:
+  - {name: "ScanQty (sample)", type: int, required: true}
+  - {name: "Index Qty. (sample)", type: int, required: true}
+  - {name: "Scan Resol. (mm)", type: float, required: true}
+  - {name: "Index Resol. (mm)", type: float, required: true}
+  - {name: "ScanStart (mm)", type: float, required: true}
+  - {name: "IndexStart (mm)", type: float, required: true}
+  - {name: "Wall Thick. (mm)", type: float}
+  - {name: "Inspection Date"}
+  - {name: "Group"}
+  - {name: "Focal Law"}
+  - {name: "Type"}
+  - {name: "Amplitude Unit"}
+grid:
+  scan_qty: "ScanQty (sample)"
+  index_qty: "Index Qty. (sample)"
+  scan_step: "Scan Resol. (mm)"
+  index_step: "Index Resol. (mm)"
+  origin: header
+  scan_origin: "ScanStart (mm)"
+  index_origin: "IndexStart (mm)"
+axes:
+  first_row: index_max
+layout:
+  labels: none
+no_data: ["NaN"]
+valid_range:
+  min: 0
+  max: {key: "Wall Thick. (mm)", factor: 1.1, default: 200}
+expected_range:
+  min: 0
+  max: {key: "Wall Thick. (mm)"}
+header_range:
+  min: 0
+  max: {key: "Wall Thick. (mm)"}
+unit_check:
+  key: "Amplitude Unit"
+  incompatible_values: ["Percentage"]
+parameters:
+  nominal_thickness: {key: "Wall Thick. (mm)"}
+  sound_velocity: 5920
+display:
+  palette: rainbow256
+  z_inverted: true
