@@ -13,12 +13,23 @@ Prérequis sur le poste de construction :
 - Visual Studio Build Tools, charge de travail « Développement Desktop en C++ ».
 
 ```powershell
+# Essai local : version inchangée, rien n'est publié
+powershell -ExecutionPolicy Bypass -File scripts\build-installer.ps1 -SansPublication
+
+# Nouvelle version : incrément, construction et mise à jour de DeepScan-Releases
 powershell -ExecutionPolicy Bypass -File scripts\build-installer.ps1
 ```
 
+**Sans `-SansPublication`, le script publie.** Décrire d'abord les nouveautés dans
+`docs/nouveautes.md`. Le détail est dans [Publier une version](../wiki/Publier-une-version.md).
+
 | Option | Effet |
 | --- | --- |
-| `-SkipTests` | construit sans lancer les tests |
+| `-Mineure`, `-Majeure` | incrémente le 2e ou le 1er chiffre au lieu du 3e |
+| `-GarderVersion` | reconstruit et republie la version courante |
+| `-SansPublication` | construction d'essai |
+| `-PublierSources` | envoie aussi le dépôt des sources après publication |
+| `-SkipTests` | sans les tests (avec `-SansPublication` seulement) |
 | `-Msi` | produit aussi un paquet MSI |
 | `-OfflineWebView2` | embarque WebView2 pour les postes sans Internet (environ 130 Mo de plus) |
 
@@ -77,7 +88,7 @@ crates/core/        cœur sans interface : lecture, validation, traitements, exp
 crates/cli/         ligne de commande deepscan-cli
 src-tauri/          application Tauri : commandes appelées par l'interface
 ui/                 interface TypeScript ; textes dans src/locales/fr.json
-scripts/            construction de l'installateur
+scripts/            construction, version et publication
 testdata/           fichiers de référence
 ```
 
