@@ -148,6 +148,9 @@ function notesFor(tag, releases) {
 
 // --- Page des versions -------------------------------------------------------------------
 
+/** Notes telles qu'affichées : sans les commentaires. */
+const visible = (body) => body.replace(/<!--[\s\S]*?-->/g, "").trim();
+
 const frenchDate = (date) => new Intl.DateTimeFormat("fr-FR",
   { day: "numeric", month: "long", year: "numeric", timeZone: "Europe/Paris" }).format(new Date(date));
 
@@ -177,7 +180,7 @@ export function readmeText(releases, presentation) {
     "",
     `## 🆕 Nouveautés de la version ${version}`,
     "",
-    latest.body.trim(),
+    visible(latest.body),
     "",
     older.length
       ? `Versions précédentes : voir l'[historique des versions](CHANGELOG.md).`
@@ -193,7 +196,7 @@ export function changelogText(releases) {
   return ["# Historique des versions", "", ...[...releases].sort(newestFirst).flatMap((release) => [
     `## Version ${release.tag.slice(1)} — ${frenchDate(release.date)}`,
     "",
-    release.body.trim(),
+    visible(release.body),
     "",
     ...installers(release).map((name) => `Téléchargement : [${name}](${downloadUrl(release.tag, name)})`),
     "",
