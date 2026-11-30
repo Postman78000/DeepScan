@@ -4,12 +4,14 @@
 //       Contrôle les droits et les nouveautés, sans rien publier.
 //   node scripts/publication.mjs release --version 2.0.1 --fichier <installateur> [--fichier …]
 //                                [--simulation <dossier>]
-//       Met à jour le dépôt des versions : installateur, page d'accueil, historique,
-//       documentation, release GitHub et wiki. Avec --simulation, écrit seulement les pages.
+//       Crée la release GitHub avec l'installateur et met à jour la page des versions
+//       (dossier releases/ : accueil, historique, documentation). Avec --simulation, écrit
+//       seulement les pages.
 //   node scripts/publication.mjs wiki-sources [--publier]
 //       Actualise les pages recopiées de ../wiki ; avec --publier, les envoie au wiki des sources.
 //
-// Le dépôt des sources n'est jamais modifié par la commande « release ».
+// La commande « release » ne modifie que releases/, sur la branche main de GitHub, depuis une
+// copie temporaire : les sources locales ne sont pas envoyées.
 // Prérequis : git et GitHub CLI (`gh auth login`).
 import { execFileSync } from "node:child_process";
 import {
@@ -19,8 +21,9 @@ import { tmpdir } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-export const SOURCE_REPOSITORY = "Postman78000/DeepScan";
-export const RELEASE_REPOSITORY = "Postman78000/DeepScan-Releases";
+export const REPOSITORY = "Postman78000/DeepScan";
+/** Dossier du dépôt qui porte la page dédiée aux versions. */
+const PAGE = "releases";
 
 const project = join(dirname(fileURLToPath(import.meta.url)), "..");
 const workspace = join(project, "..");
@@ -64,11 +67,11 @@ function author() {
   }
 }
 
-function commitAndPush(folder, message, branch) {
+function commitAndPush(folder, message) {
   git(folder, "add", "--all");
   if (!git(folder, "status", "--porcelain").trim()) return false;
   git(folder, ...author(), "commit", "-q", "-m", message);
-  git(folder, "push", "-q", "origin", branch ? `HEAD:${branch}` : "HEAD");
+  git(folder, "push", "-q", "origin", "HEAD");
   return true;
 }
 
@@ -123,12 +126,13 @@ export function assertNewItems(items, releases, tag) {
 }
 
 function publishedReleases() {
-  return JSON.parse(gh("api", `repos/${RELEASE_REPOSITORY}/releases?per_page=100`))
+  return JSON.parse(gh("api", `repos/${REPOSITORY}/releases?per_page=100`))
     .filter((release) => !release.draft)
     .map((release) => ({
       tag: release.tag_name,
       body: (release.body || "").replace(/\r/g, ""),
-      date: release.published_at || release.created_at,
+      // Une release recréée garde sa date d'origine dans un commentaire « date: » de ses notes.
+      date: /<!-- date: (\S+) -->/.exec(release.body || "")?.[1] ?? release.published_at ?? release.created_at,
       files: release.assets.map((asset) => asset.name),
     }));
 }
@@ -142,7 +146,7 @@ function notesFor(tag, releases) {
   return { body: releaseNotes(items), date: existing?.date ?? new Date().toISOString(), existing };
 }
 
-// --- Pages du dépôt des versions ---------------------------------------------------------
+// --- Page des versions -------------------------------------------------------------------
 
 const frenchDate = (date) => new Intl.DateTimeFormat("fr-FR",
   { day: "numeric", month: "long", year: "numeric", timeZone: "Europe/Paris" }).format(new Date(date));
@@ -153,7 +157,7 @@ const newestFirst = (a, b) => {
   return y[0] - x[0] || y[1] - x[1] || y[2] - x[2];
 };
 
-const downloadUrl = (tag, name) => `https://github.com/${RELEASE_REPOSITORY}/releases/download/${tag}/${encodeURIComponent(name)}`;
+const downloadUrl = (tag, name) => `https://github.com/${REPOSITORY}/releases/download/${tag}/${encodeURIComponent(name)}`;
 const installers = (release) => release.files.filter((name) => /\.(exe|msi)$/i.test(name));
 
 /** Page d'accueil : la dernière version livrée et ses nouveautés d'abord, puis la présentation. */
@@ -169,7 +173,7 @@ export function readmeText(releases, presentation) {
     "",
     ...installers(latest).map((name) => `- **[Télécharger ${name}](${downloadUrl(latest.tag, name)})** `
       + (latest.files.includes(`${name}.sha256`) ? `([empreinte SHA-256](${downloadUrl(latest.tag, `${name}.sha256`)}))` : "")),
-    `- [Page de la release](https://github.com/${RELEASE_REPOSITORY}/releases/tag/${latest.tag}) · [Installer](docs/Installation.md) · [Documentation](docs/Home.md)`,
+    `- [Page de la release](https://github.com/${REPOSITORY}/releases/tag/${latest.tag}) · [Installer](docs/Installation.md) · [Documentation](docs/Home.md)`,
     "",
     `## 🆕 Nouveautés de la version ${version}`,
     "",
@@ -204,17 +208,11 @@ function writeUserDocumentation(folder) {
   copyFileSync(join(project, "docs", "guide_utilisateur.md"), join(folder, "Guide-utilisateur.md"));
 }
 
-function writeSite(folder, releases, files) {
+function writeSite(folder, releases) {
   const presentation = readFileSync(join(PUBLICATION, "presentation.md"), "utf8");
   writeFileSync(join(folder, "README.md"), readmeText(releases, presentation));
   writeFileSync(join(folder, "CHANGELOG.md"), changelogText(releases));
   writeUserDocumentation(join(folder, "docs"));
-  // Les fichiers installés doivent rester identiques à l'octet près.
-  writeFileSync(join(folder, ".gitattributes"), "installateur/* binary\n");
-  const target = join(folder, "installateur");
-  rmSync(target, { recursive: true, force: true });
-  mkdirSync(target);
-  for (const file of files) copyFileSync(file, join(target, basename(file)));
 }
 
 // --- Wiki --------------------------------------------------------------------------------
@@ -259,8 +257,8 @@ function refreshSourceWiki() {
 
 function verify(version) {
   gh("auth", "status");
-  const repository = JSON.parse(gh("api", `repos/${RELEASE_REPOSITORY}`));
-  if (!repository.permissions?.push) throw new Error(`Pas de droit d'écriture sur ${RELEASE_REPOSITORY}`);
+  const repository = JSON.parse(gh("api", `repos/${REPOSITORY}`));
+  if (!repository.permissions?.push) throw new Error(`Pas de droit d'écriture sur ${REPOSITORY}`);
   author();
   const releases = publishedReleases();
   const tag = `v${version}`;
@@ -282,36 +280,28 @@ function release(version, files, simulation) {
   if (simulation) {
     const folder = resolve(simulation);
     mkdirSync(folder, { recursive: true });
-    writeSite(folder, all, files);
+    writeSite(folder, all);
     console.log(`Simulation écrite dans ${folder} ; rien n'a été publié.`);
     return;
   }
 
   const scratch = mkdtempSync(join(tmpdir(), "deepscan-release-"));
-  const folder = join(scratch, "site");
+  const folder = join(scratch, "depot");
   try {
-    git(scratch, "clone", "-q", `https://github.com/${RELEASE_REPOSITORY}.git`, folder);
-    // Un dépôt vide n'a pas encore de branche : la première est « main ».
-    let branch;
-    try {
-      git(folder, "rev-parse", "--verify", "-q", "HEAD");
-    } catch {
-      git(folder, "symbolic-ref", "HEAD", "refs/heads/main");
-      branch = "main";
-    }
-    writeSite(folder, all, files);
-    commitAndPush(folder, `DeepScan ${version}`, branch);
+    git(scratch, "clone", "-q", "--depth", "1", "--branch", "main", `https://github.com/${REPOSITORY}.git`, folder);
+    writeSite(join(folder, PAGE), all);
+    commitAndPush(folder, `DeepScan ${version}`);
     const head = git(folder, "rev-parse", "HEAD").trim();
 
     const notesFile = join(scratch, "notes.md");
     writeFileSync(notesFile, notes.body);
     const title = `DeepScan ${version}`;
     if (notes.existing) {
-      gh("release", "edit", tag, "--repo", RELEASE_REPOSITORY, "--title", title, "--notes-file", notesFile);
-      gh("release", "upload", tag, ...files, "--repo", RELEASE_REPOSITORY, "--clobber");
+      gh("release", "edit", tag, "--repo", REPOSITORY, "--title", title, "--notes-file", notesFile);
+      gh("release", "upload", tag, ...files, "--repo", REPOSITORY, "--clobber");
       console.log(`Release ${tag} mise à jour.`);
     } else {
-      gh("release", "create", tag, ...files, "--repo", RELEASE_REPOSITORY, "--title", title,
+      gh("release", "create", tag, ...files, "--repo", REPOSITORY, "--title", title,
         "--notes-file", notesFile, "--target", head, "--latest");
       console.log(`Release ${tag} créée.`);
     }
@@ -320,17 +310,7 @@ function release(version, files, simulation) {
   }
   // La version est livrée : le fichier des nouveautés attend la suivante.
   writeFileSync(NEWS, NEWS_TEMPLATE);
-  console.log(`Dépôt des versions à jour : https://github.com/${RELEASE_REPOSITORY}`);
-
-  const wiki = mkdtempSync(join(tmpdir(), "deepscan-pages-"));
-  try {
-    writeUserDocumentation(join(wiki, "docs"));
-    publishWiki(RELEASE_REPOSITORY, join(wiki, "docs"), `Documentation de la version ${version}`);
-  } catch (error) {
-    console.warn(`Wiki non mis à jour : ${detail(error)}`);
-  } finally {
-    rmSync(wiki, { recursive: true, force: true });
-  }
+  console.log(`Page des versions à jour : https://github.com/${REPOSITORY}/tree/main/${PAGE}`);
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
@@ -348,7 +328,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
       release(version, values("--fichier").map((file) => resolve(file)), values("--simulation")[0]);
     } else if (command === "wiki-sources") {
       refreshSourceWiki();
-      if (args.includes("--publier")) publishWiki(SOURCE_REPOSITORY, SOURCE_WIKI, "Documentation à jour");
+      if (args.includes("--publier")) publishWiki(REPOSITORY, SOURCE_WIKI, "Documentation à jour");
     } else {
       throw new Error("Usage : publication.mjs verifier | release | wiki-sources (voir l'en-tête du fichier)");
     }

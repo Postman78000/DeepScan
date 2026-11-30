@@ -38,6 +38,10 @@ if ($LASTEXITCODE -eq 0) {
 } else {
     Invoke-Checked git @('-C', $workspace, 'commit', '-q', '-m', $Message)
 }
+# Une publication de version ajoute un commit (releases/) sur main, côté GitHub : le reprendre.
+if ((& git -C $workspace branch --show-current) -eq 'main') {
+    Invoke-Checked git @('-C', $workspace, 'pull', '-q', '--rebase', 'origin', 'main')
+}
 Invoke-Checked git @('-C', $workspace, 'push', '-u', 'origin', 'HEAD')
 Invoke-Checked node @('scripts/publication.mjs', 'wiki-sources', '--publier')
 Write-Host "Dépôt des sources à jour." -ForegroundColor Green

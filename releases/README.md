@@ -4,8 +4,8 @@
 
 ## ⬇️ Dernière version : 2.0.0 — 29 novembre 2026
 
-- **[Télécharger DeepScan_2.0.0_x64-setup.exe](https://github.com/Postman78000/DeepScan-Releases/releases/download/v2.0.0/DeepScan_2.0.0_x64-setup.exe)** ([empreinte SHA-256](https://github.com/Postman78000/DeepScan-Releases/releases/download/v2.0.0/DeepScan_2.0.0_x64-setup.exe.sha256))
-- [Page de la release](https://github.com/Postman78000/DeepScan-Releases/releases/tag/v2.0.0) · [Installer](docs/Installation.md) · [Documentation](docs/Home.md)
+- **[Télécharger DeepScan_2.0.0_x64-setup.exe](https://github.com/Postman78000/DeepScan/releases/download/v2.0.0/DeepScan_2.0.0_x64-setup.exe)** ([empreinte SHA-256](https://github.com/Postman78000/DeepScan/releases/download/v2.0.0/DeepScan_2.0.0_x64-setup.exe.sha256))
+- [Page de la release](https://github.com/Postman78000/DeepScan/releases/tag/v2.0.0) · [Installer](docs/Installation.md) · [Documentation](docs/Home.md)
 
 ## 🆕 Nouveautés de la version 2.0.0
 

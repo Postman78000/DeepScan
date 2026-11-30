@@ -3,8 +3,7 @@
 ## Télécharger
 
 Prendre le fichier `DeepScan_<version>_x64-setup.exe` de la dernière
-[release](https://github.com/Postman78000/DeepScan-Releases/releases/latest). Il est aussi dans le
-dossier `installateur/` du dépôt.
+[release](https://github.com/Postman78000/DeepScan/releases/latest).
 
 ## Vérifier le fichier
 

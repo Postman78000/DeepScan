@@ -11,4 +11,4 @@
 - exports PNG, TIFF, JPEG, CSV, JSON, OBJ, STL et STEP, et rapport PDF.
 - ligne de commande deepscan-cli pour valider, convertir et produire des rapports par lot.
 
-Téléchargement : [DeepScan_2.0.0_x64-setup.exe](https://github.com/Postman78000/DeepScan-Releases/releases/download/v2.0.0/DeepScan_2.0.0_x64-setup.exe)
+Téléchargement : [DeepScan_2.0.0_x64-setup.exe](https://github.com/Postman78000/DeepScan/releases/download/v2.0.0/DeepScan_2.0.0_x64-setup.exe)

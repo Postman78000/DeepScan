@@ -1,9 +1,10 @@
 # Publier une version
 
-| Dépôt | Contenu | Mise à jour |
+| Emplacement dans [DeepScan](https://github.com/Postman78000/DeepScan) | Contenu | Mise à jour |
 | --- | --- | --- |
-| [DeepScan](https://github.com/Postman78000/DeepScan) | sources et documentation technique | **à la demande** |
-| [DeepScan-Releases](https://github.com/Postman78000/DeepScan-Releases) | installateur, nouveautés, documentation des utilisateurs | à chaque version construite |
+| [Releases GitHub](https://github.com/Postman78000/DeepScan/releases) | installateur et empreinte de chaque version | à chaque version construite |
+| [releases/](https://github.com/Postman78000/DeepScan/tree/main/releases) | page dédiée : nouveautés, historique, documentation des utilisateurs | à chaque version construite |
+| le reste du dépôt | sources et documentation technique | **à la demande** |
 
 ## Étapes
 
@@ -29,16 +30,26 @@
 2. Applique la version à `Cargo.toml`, `Cargo.lock`, `package.json`, `package-lock.json` et
    `tauri.conf.json` (`scripts/version.mjs`).
 3. Teste et construit. En cas d'échec, la version précédente est rétablie.
-4. Met à jour `DeepScan-Releases` (`scripts/publication.mjs`) : installateur et empreinte dans
-   `installateur/`, page d'accueil avec les nouveautés de la **dernière** version, `CHANGELOG.md`,
-   documentation, release GitHub `v<version>` et wiki s'il existe.
+4. Publie (`scripts/publication.mjs`) : depuis une copie temporaire de la branche `main` de
+   GitHub, il réécrit `releases/` (page d'accueil avec les nouveautés de la **dernière** version,
+   `CHANGELOG.md`, documentation) et envoie ce seul commit ; puis il crée la release GitHub
+   `v<version>` avec l'installateur et son empreinte.
 5. Vide `docs/nouveautes.md`.
 
 Si la publication échoue, l'installateur est conservé : corriger la cause, puis relancer avec
 `-GarderVersion`. Si les nouveautés avaient déjà été publiées, elles sont reprises de la release.
 
-Le dossier `installateur/` du dépôt ne contient que la dernière version, mais l'historique git
-conserve les précédentes : le dépôt grossit d'environ 3 Mo par version.
+L'installateur n'est pas enregistré dans git : il est distribué par la release seulement.
+
+Les pages de `releases/` sont générées : modifier leurs sources dans
+`deepscan-rs/docs/publication/` et `deepscan-rs/docs/guide_utilisateur.md`.
+
+La publication ajoute un commit sur `main` côté GitHub : faire `git pull --rebase` avant de
+travailler à nouveau sur `main` (`publier-sources.ps1` le fait lui-même).
+
+L'étiquette `v<version>` désigne ce commit. Les archives « Source code » de la release
+contiennent donc les sources présentes sur GitHub à ce moment, qui ne sont pas forcément celles
+de l'installateur.
 
 ## Mettre à jour les sources
 
@@ -49,8 +60,8 @@ powershell -ExecutionPolicy Bypass -File scripts\publier-sources.ps1 -Message "�
 ```
 
 Le script valide **toutes** les modifications non exclues par `.gitignore`, envoie la branche
-courante et met à jour le wiki des sources s'il existe. Le changement de version n'est donc
-enregistré dans les sources qu'à ce moment.
+courante et met à jour le wiki s'il existe. Le changement de version n'est donc enregistré dans
+les sources qu'à ce moment.
 
 ## Prévisualiser sans publier
 
@@ -63,5 +74,6 @@ La version doit être nouvelle ou égale à la dernière publiée, et les nouvea
 ## Wiki GitHub
 
 Un dépôt privé n'a de wiki qu'avec un abonnement GitHub qui l'autorise. Le dépôt du wiki n'existe
-en outre qu'après la création d'une première page sur le site. En attendant, les mêmes pages sont
-consultables dans les fichiers : `wiki/` ici, `docs/` dans DeepScan-Releases.
+en outre qu'après la création d'une première page sur le site. Le wiki est réservé à la
+documentation technique. En attendant, les pages sont consultables dans les fichiers : `wiki/`
+pour la technique, `releases/docs/` pour les utilisateurs.

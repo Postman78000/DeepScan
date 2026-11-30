@@ -3,9 +3,8 @@
 **Lire, contrôler, visualiser et exporter des C-scans à ultrasons** (Mantis, OmniScan).
 Application Windows en Rust et TypeScript avec Tauri 2, et ligne de commande.
 
-Ce dépôt contient les **sources**. Pour installer le logiciel, voir
-[DeepScan-Releases](https://github.com/Postman78000/DeepScan-Releases) : installateur, nouveautés
-de la dernière version et documentation des utilisateurs.
+**Pour installer le logiciel, voir la page [Versions et téléchargement](releases/README.md)** :
+installateur, nouveautés de la dernière version et documentation des utilisateurs.
 
 ![Vue 3D](wiki/images/vue-3d.png)
 
@@ -47,6 +46,7 @@ L'installateur arrive dans `deepscan-rs\installateur\`. Prérequis : voir
 | Dossier | Contenu |
 | --- | --- |
 | `deepscan-rs/` | le programme : cœur, ligne de commande, application, interface, scripts |
+| `releases/` | page des versions et documentation des utilisateurs, générée à chaque publication |
 | `wiki/` | documentation technique |
 
 ## Licence

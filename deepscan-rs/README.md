@@ -16,7 +16,7 @@ Prérequis sur le poste de construction :
 # Essai local : version inchangée, rien n'est publié
 powershell -ExecutionPolicy Bypass -File scripts\build-installer.ps1 -SansPublication
 
-# Nouvelle version : incrément, construction et mise à jour de DeepScan-Releases
+# Nouvelle version : incrément, construction, release GitHub et page releases/
 powershell -ExecutionPolicy Bypass -File scripts\build-installer.ps1
 ```
 

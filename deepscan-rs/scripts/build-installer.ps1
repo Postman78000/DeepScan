@@ -5,12 +5,12 @@
 .DESCRIPTION
     Vérifie les prérequis, incrémente la version, installe les dépendances JavaScript, lance les
     tests, compile la ligne de commande et l'application, produit l'installateur NSIS (et MSI sur
-    demande) dans le dossier « installateur », puis met à jour le dépôt des versions
-    (DeepScan-Releases) : installateur, page d'accueil, historique, documentation et release.
+    demande) dans le dossier « installateur », puis crée la release GitHub avec l'installateur et
+    met à jour la page des versions (releases/) : accueil, historique et documentation.
 
     Avant de publier, décrire les nouveautés dans docs\nouveautes.md.
 
-    Le dépôt des sources n'est modifié que sur demande (-PublierSources).
+    Les sources ne sont envoyées que sur demande (-PublierSources).
     Si la construction échoue, la version précédente est rétablie.
     Compatible avec Windows PowerShell 5.1 et PowerShell 7.
 

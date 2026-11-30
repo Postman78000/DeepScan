@@ -1,8 +1,8 @@
 # Documentation technique de DeepScan
 
 DeepScan lit, contrôle, visualise et exporte des C-scans à ultrasons. Ce wiki s'adresse à qui
-développe, construit ou publie le logiciel. La documentation des utilisateurs est dans le dépôt
-[DeepScan-Releases](https://github.com/Postman78000/DeepScan-Releases).
+développe, construit ou publie le logiciel. La documentation des utilisateurs est sur la page
+[Versions et téléchargement](https://github.com/Postman78000/DeepScan/tree/main/releases).
 
 | Page | Contenu |
 | --- | --- |
