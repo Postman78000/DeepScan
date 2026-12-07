@@ -7,7 +7,7 @@ import { AdaptiveGrid } from "./grid";
 import { SectionCap } from "./section";
 import { ViewCube } from "./viewcube";
 
-export type StandardView = "top" | "front" | "side" | "iso";
+export type StandardView = "top" | "bottom" | "front" | "side" | "iso";
 export type DisplayMode = "shaded" | "shadedEdges" | "exact" | "wireframe";
 export type Projection = "orthographic" | "perspective";
 export type SectionAxis = "scan" | "index" | "value";
@@ -29,6 +29,7 @@ export interface Picked {
 /** Direction du centre vers l'œil. */
 const VIEWS: Record<StandardView, [number, number, number]> = {
   top: [0, 0, 1],
+  bottom: [0, 0, -1],
   front: [0, -1, 0],
   side: [1, 0, 0],
   iso: [-0.6, -1, 0.9],
@@ -419,11 +420,13 @@ export class SurfaceView {
     this.requestRender();
     // Le sommet le plus proche porte la valeur mesurée ; le point touché est interpolé.
     const position = this.mesh.geometry.getAttribute("position");
-    const nearest = [hit.face.a, hit.face.b, hit.face.c]
-      .map((v) => new THREE.Vector3().fromBufferAttribute(position, v))
-      .sort((a, b) => a.distanceToSquared(hit.point) - b.distanceToSquared(hit.point))[0];
-    const onBase = this.solid && [hit.face.a, hit.face.b, hit.face.c].some((v) => v >= position.count / 2);
-    if (!onBase) this.onPick({ scan: nearest.x, index: nearest.y, z: nearest.z });
+    const at = (v: number) => new THREE.Vector3().fromBufferAttribute(position, v);
+    const closest = [hit.face.a, hit.face.b, hit.face.c]
+      .sort((a, b) => at(a).distanceToSquared(hit.point) - at(b).distanceToSquared(hit.point))[0];
+    // Sur la face plane d'un solide, la mesure est celle du point de la surface à l'aplomb.
+    const half = position.count / 2;
+    const measured = at(this.solid && closest >= half ? closest - half : closest);
+    this.onPick({ scan: measured.x, index: measured.y, z: measured.z });
   }
 
   // --- Rendu ------------------------------------------------------------------------------

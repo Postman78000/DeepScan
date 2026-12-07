@@ -36,6 +36,9 @@ La carte est à l'échelle réelle : l'axe **Scan** est horizontal, l'axe **Inde
 
 - Molette : zoom. Glisser : déplacement. **Ajuster** : vue entière.
 - La barre d'état affiche au survol la position, la valeur et l'état de la cellule.
+- Un **double-clic droit** (ou gauche) sur la carte pose un repère : un réticule affiche la mesure du
+  point (**P** pour une profondeur ou une épaisseur) et ses positions Scan et Index sur les axes.
+  Un autre double-clic le déplace ; **Échap**, ou un double-clic hors de la carte, l'efface.
 - **Zone de statistiques** : déplacer ou redimensionner le rectangle ; les statistiques suivent.
   **Ajouter la zone au rapport** l'enregistre avec un commentaire.
 - **Coupe** : choisir un sens, puis faire glisser la ligne ; le profil est dans l'onglet **Coupe**.
@@ -48,7 +51,7 @@ Les positions Mantis viennent de `ScanStart` et `IndexStart`. Les positions Omni
 
 | Réglage | Effet |
 | --- | --- |
-| Palette | 4 palettes fournies ; **Importer** accepte un `.xml` ou un `.pal` de 256 couleurs |
+| Palette | 4 palettes fournies ; **Importer** accepte un `.xml` ou un `.pal` de 256 couleurs, dont les deux formats d'ESPalette (OmniScan V1 texte et V2 XML) |
 | Plage | **Automatique** (min et max mesurés), **En-tête**, ou **Manuelle**. La carte et la légende utilisent la même plage |
 | Sans mesure | transparent par défaut |
 | Seuils d'alerte | jusqu'à 3, « sous » ou « au-dessus ». Si plusieurs s'appliquent, le plus sévère donne la couleur |
@@ -66,7 +69,10 @@ sur un C-scan de même unité.
 ## 4. Vue 3D
 
 La hauteur représente la valeur mesurée. Les zones sans mesure sont des trous. Pour la profondeur
-Mantis, les valeurs sont orientées vers le bas : les points peu profonds sont en haut.
+et l'épaisseur, les valeurs sont orientées vers le bas : la face par laquelle la pièce a été
+contrôlée est **au-dessus**. Avec **Solide**, cette face est plane et le relief mesuré (fond,
+défauts) est en dessous : le bouton **Dessous** le montre. La case **Valeurs vers le bas** inverse
+ce sens.
 L'**exagération verticale** (1 à 50) ne concerne que l'affichage et la capture du rapport. Une
 plaque de grande taille paraît presque plate à l'échelle 1 : augmenter l'exagération pour voir le relief.
 
@@ -77,10 +83,10 @@ plaque de grande taille paraît presque plate à l'échelle 1 : augmenter l'exag
 | Glisser avec le bouton gauche | tourner |
 | Glisser avec la molette enfoncée ou le bouton droit | déplacer (avec **Maj** : tourner) |
 | Molette | zoomer vers le pointeur |
-| Double-clic sur la pièce | afficher Scan, Index et la valeur du point mesuré le plus proche ; il devient le centre de rotation |
+| Double-clic sur la pièce | afficher Scan, Index et la valeur du point mesuré le plus proche (à l'aplomb, sur la face plane) ; le point touché devient le centre de rotation |
 
 Le **cube de navigation**, en haut à droite, suit la caméra et indique les axes Scan, Index et Z.
-Cliquer une face, une arête ou un coin oriente la vue. Les boutons **Dessus**, **Face**, **Côté**
+Cliquer une face, une arête ou un coin oriente la vue. Les boutons **Dessus**, **Dessous**, **Face**, **Côté**
 et **Isométrique** font de même ; **Ajuster** recadre sans changer d'orientation. L'axe Z reste vertical.
 
 ### Affichage
@@ -121,8 +127,9 @@ ces informations sont dans un fichier joint `.stl.meta.json`.
 
 Pour le STL et le STEP :
 
-- **Solide fermé** ajoute une base plane (Z = 0 si toute la surface est au-dessus, sinon 1 mm sous
-  le point le plus bas) et des flancs. Chaque zone mesurée isolée donne un solide distinct.
+- **Solide fermé** ajoute une face plane et des flancs. La face plane est à Z = 0 : sous la
+  surface, ou au-dessus quand les valeurs sont vers le bas. Si des valeurs atteignent ou traversent
+  Z = 0, elle est placée 1 mm au-delà de la surface. Chaque zone mesurée isolée donne un solide distinct.
 - **Boucher les zones sans mesure** interpole les valeurs manquantes. **Ces valeurs sont inventées**
   par le calcul : ne pas les utiliser comme des mesures.
 - Sans bouchage, un contact en un seul point entre deux zones est retiré pour garder un volume valide.

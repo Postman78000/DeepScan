@@ -5,6 +5,7 @@ import { num, short, t } from "./i18n";
 
 const MARGIN = { left: 62, right: 12, top: 10, bottom: 40 };
 const HANDLE = 8;
+const DOUBLE_CLICK = { ms: 500, px: 6 };
 
 export type CutAxis = "scan" | "index" | null;
 
@@ -28,6 +29,9 @@ export class MapView {
   private center = { scan: 0, index: 0 };
   private scale = 1; // pixels CSS par mm, identique sur les deux axes
   private drag: Drag | null = null;
+  /** Cellule désignée par double-clic, dont la position et la mesure restent affichées. */
+  private marker: [number, number] | null = null;
+  private rightClick = { time: -Infinity, x: 0, y: 0 };
 
   region: Rect | null = null;
   cutAxis: CutAxis = null;
@@ -43,6 +47,14 @@ export class MapView {
     canvas.addEventListener("pointermove", (event) => this.pointerMove(event));
     canvas.addEventListener("pointerup", () => this.pointerUp());
     canvas.addEventListener("pointercancel", () => this.pointerUp());
+    // Le bouton droit n'émet pas « dblclick » : il est reconnu dans pointerDown.
+    canvas.addEventListener("dblclick", (event) => this.mark(event));
+    canvas.addEventListener("contextmenu", (event) => event.preventDefault());
+    window.addEventListener("keydown", (event) => {
+      if (event.key !== "Escape" || !this.marker) return;
+      this.marker = null;
+      this.draw();
+    });
     onResize(canvas, () => this.draw());
   }
 
@@ -63,6 +75,7 @@ export class MapView {
     if (newFile) {
       this.region = null;
       this.cutAxis = null;
+      this.marker = null;
     }
     if (newFile || cropChanged) this.fit();
     else this.draw();
@@ -204,6 +217,7 @@ export class MapView {
         context.strokeRect(x - 4, y - 4, 8, 8);
       }
     }
+    this.drawCrosshair(context);
     context.restore();
 
     context.strokeStyle = context.fillStyle = "#000";
@@ -230,6 +244,96 @@ export class MapView {
     context.textAlign = "center";
     context.fillText(t("map.axisIndex"), 0, 0);
     context.restore();
+    this.drawMarkerPositions(context);
+  }
+
+  /** Position à l'écran du centre de la cellule désignée. */
+  private markerPoint(): [number, number] | null {
+    if (!this.marker || !this.scan) return null;
+    const [row, col] = this.marker;
+    return this.toScreen(this.scan.scan[col], this.scan.index[row]);
+  }
+
+  /** Réticule en pointillés et mesure de la cellule désignée. */
+  private drawCrosshair(context: CanvasRenderingContext2D): void {
+    const point = this.markerPoint();
+    if (!point) return;
+    const [x, y] = point;
+    const { width, height } = this.plot();
+    const [row, col] = this.marker!;
+    const value = this.grid!.values[row * this.scan!.scan.length + col];
+    const depth = this.scan!.quantity === "depth" || this.scan!.quantity === "thickness";
+    const text = Number.isFinite(value)
+      ? t(depth ? "map.markerDepth" : "map.markerValue", { value: num(value), unit: this.scan!.unit })
+      : t("map.noData");
+    context.save();
+    context.strokeStyle = "#000";
+    context.lineWidth = 1;
+    context.setLineDash([3, 3]);
+    context.beginPath();
+    context.moveTo(MARGIN.left, y);
+    context.lineTo(MARGIN.left + width, y);
+    context.moveTo(x, MARGIN.top);
+    context.lineTo(x, MARGIN.top + height);
+    context.stroke();
+    context.setLineDash([]);
+    context.lineWidth = 3;
+    context.beginPath();
+    context.moveTo(x - 8, y);
+    context.lineTo(x + 8, y);
+    context.moveTo(x, y - 8);
+    context.lineTo(x, y + 8);
+    context.stroke();
+    // L'étiquette passe de l'autre côté du réticule près du bord droit ou du bord haut.
+    context.font = "bold 13px sans-serif";
+    const box = context.measureText(text).width + 8;
+    const left = x + 8 + box > MARGIN.left + width ? x - 8 - box : x + 8;
+    const top = y - 28 < MARGIN.top ? y + 8 : y - 28;
+    this.tag(context, text, left, top, box);
+    context.restore();
+  }
+
+  /** Positions Scan et Index de la cellule désignée, reportées sur les axes. */
+  private drawMarkerPositions(context: CanvasRenderingContext2D): void {
+    const point = this.markerPoint();
+    if (!point) return;
+    const [x, y] = point;
+    const { width, height } = this.plot();
+    const [row, col] = this.marker!;
+    context.save();
+    context.font = "bold 12px sans-serif";
+    if (x >= MARGIN.left && x <= MARGIN.left + width) {
+      const text = `${num(this.scan!.scan[col])} mm`;
+      const box = context.measureText(text).width + 8;
+      this.tag(context, text, x - box / 2, MARGIN.top + height + 3, box);
+    }
+    if (y >= MARGIN.top && y <= MARGIN.top + height) {
+      const text = `${num(this.scan!.index[row])} mm`;
+      const box = context.measureText(text).width + 8;
+      this.tag(context, text, Math.max(MARGIN.left - 3 - box, 0), y - 10, box);
+    }
+    context.restore();
+  }
+
+  private tag(context: CanvasRenderingContext2D, text: string, left: number, top: number, width: number): void {
+    context.fillStyle = "#fff";
+    context.fillRect(left, top, width, 20);
+    context.lineWidth = 1;
+    context.strokeStyle = context.fillStyle = "#000";
+    context.strokeRect(left, top, width, 20);
+    context.textAlign = "center";
+    context.textBaseline = "middle";
+    context.fillText(text, left + width / 2, top + 10);
+  }
+
+  /** Désigne la cellule sous la souris ; hors de la carte, efface le repère. */
+  private mark(event: MouseEvent): void {
+    if (!this.data) return;
+    const { width, height } = this.plot();
+    const { offsetX: x, offsetY: y } = event;
+    const inPlot = x >= MARGIN.left && x <= MARGIN.left + width && y >= MARGIN.top && y <= MARGIN.top + height;
+    this.marker = inPlot ? this.cell(...this.toData(x, y)) : null;
+    this.draw();
   }
 
   /** Cellule (ligne, colonne) contenant le point, ou null hors carte. */
@@ -282,7 +386,15 @@ export class MapView {
   }
 
   private pointerDown(event: PointerEvent): void {
-    if (!this.data || event.button !== 0) return;
+    if (!this.data) return;
+    if (event.button === 2) {
+      const last = this.rightClick;
+      const double = event.timeStamp - last.time <= DOUBLE_CLICK.ms
+        && Math.hypot(event.offsetX - last.x, event.offsetY - last.y) <= DOUBLE_CLICK.px;
+      this.rightClick = { time: double ? -Infinity : event.timeStamp, x: event.offsetX, y: event.offsetY };
+      if (double) this.mark(event);
+    }
+    if (event.button !== 0) return;
     this.canvas.setPointerCapture(event.pointerId);
     const { offsetX: x, offsetY: y } = event;
     const [scan, index] = this.toData(x, y);

@@ -50,6 +50,69 @@ fn palettes() {
 }
 
 #[test]
+fn espalette_pal_files() {
+    let directory = tempfile::tempdir().unwrap();
+    let load = |content: String| {
+        let path = directory.path().join("espalette.pal");
+        std::fs::write(&path, content).unwrap();
+        load_palette(path.to_str().unwrap())
+    };
+    // « OmniScan Palette V1 Text » : une couleur par ligne, avec un drapeau.
+    let text = load(format!(
+        "255,0,0,1
+{}",
+        "0,0,255,0
+"
+        .repeat(255)
+    ))
+    .unwrap();
+    assert_eq!((text[0], text[255]), ([255, 0, 0], [0, 0, 255]));
+    // « OmniScan Palette V2 XML » : même extension, les couleurs spéciales sont ignorées.
+    let xml = |count: usize| {
+        format!(
+            "<?xml version='1.0'?>
+<!-- Omniscan palette -->
+<Palette><Version>2.0</Version>
+             <SpecialColors><Color R=\"9\" G=\"9\" B=\"9\" F=\"\"></Color></SpecialColors>
+             <MainColors>{}</MainColors></Palette>",
+            "<Color R=\"1\" G=\"2\" B=\"3\" F=\"0\"></Color>
+"
+            .repeat(count)
+        )
+    };
+    assert_eq!(load(xml(256)).unwrap(), vec![[1, 2, 3]; 256]);
+    assert!(load(xml(255)).is_err());
+}
+
+#[test]
+fn inspected_face_of_a_solid_is_on_top() {
+    for name in ["mantis", "omni_thickness"] {
+        let scan = scan(name);
+        let settings = ViewSettings::for_scan(&scan);
+        assert!(settings.z_inverted, "{name}");
+        let options = MeshOptions {
+            inverted: true,
+            solid: true,
+            ..Default::default()
+        };
+        let mesh = build_mesh(&scan, options).unwrap();
+        // La face plane (seconde moitié des sommets) est au-dessus de la surface mesurée.
+        let (measured, face) = mesh.vertices.split_at(mesh.vertices.len() / 2);
+        assert!(
+            measured.iter().zip(face).all(|(m, f)| f[2] > m[2]),
+            "{name}"
+        );
+        let highest = measured.iter().map(|v| v[2]).fold(f64::MIN, f64::max);
+        let expected = if highest < -1e-3 {
+            0.0
+        } else {
+            highest + BASE_THICKNESS
+        };
+        assert_eq!(face[0][2], expected, "{name}");
+    }
+}
+
+#[test]
 fn one_range_for_colors_and_legend() {
     let scan = scan("omni_amplitude");
     let mut settings = ViewSettings::for_scan(&scan);
@@ -286,6 +349,7 @@ fn defaults_and_presets() {
         (mantis.nominal_thickness, mantis.z_inverted),
         (Some(10.0), true)
     );
+    assert!(!ViewSettings::for_scan(&scan("omni_amplitude")).z_inverted);
     let thickness = scan("omni_thickness");
     let mut settings = ViewSettings::for_scan(&thickness);
     settings.thresholds = vec![threshold(2.5, Direction::Below)];

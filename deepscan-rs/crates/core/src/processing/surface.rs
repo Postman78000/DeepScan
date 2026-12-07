@@ -4,7 +4,7 @@ use crate::model::CScan;
 use crate::{Error, Result};
 use std::collections::HashSet;
 
-/// Épaisseur (mm) sous le point le plus bas quand la base ne peut pas être le plan Z = 0.
+/// Matière (mm) laissée au-delà de la surface quand la base ne peut pas être le plan Z = 0.
 pub const BASE_THICKNESS: f64 = 1.0;
 
 /// Bouche les cellules sans mesure, de proche en proche, par la moyenne des voisines.
@@ -124,12 +124,15 @@ pub fn height(value: f64, inverted: bool, exaggeration: f64) -> f64 {
         }
 }
 
-/// Plan Z = 0 si toute la surface est au-dessus ; sinon sous le point le plus bas.
-pub fn base_height(lowest: f64, inverted: bool) -> f64 {
-    if !inverted && lowest > 1e-3 {
-        0.0
-    } else {
-        lowest - BASE_THICKNESS
+/// Face plane d'un solide : la face par laquelle la pièce a été contrôlée, au plan Z = 0.
+/// Valeurs vers le bas, elle est au-dessus de la surface mesurée ; sinon en dessous.
+/// Si des valeurs atteignent ou traversent ce plan, la face est écartée de la surface.
+pub fn base_height(lowest: f64, highest: f64, inverted: bool) -> f64 {
+    match inverted {
+        true if highest < -1e-3 => 0.0,
+        true => highest + BASE_THICKNESS,
+        false if lowest > 1e-3 => 0.0,
+        false => lowest - BASE_THICKNESS,
     }
 }
 
@@ -218,8 +221,12 @@ pub fn build_mesh(scan: &CScan, options: MeshOptions) -> Result<SurfaceMesh> {
     }
 
     let count = vertices.len() as u32;
-    let lowest = vertices.iter().map(|v| v[2]).fold(f64::INFINITY, f64::min);
-    let base = base_height(lowest, options.inverted);
+    let (lowest, highest) = vertices
+        .iter()
+        .fold((f64::INFINITY, f64::NEG_INFINITY), |(a, b), v| {
+            (a.min(v[2]), b.max(v[2]))
+        });
+    let base = base_height(lowest, highest, options.inverted);
     let bottom: Vec<[f64; 3]> = vertices.iter().map(|v| [v[0], v[1], base]).collect();
     vertices.extend(bottom);
     vertex_cells.extend_from_within(..);
@@ -237,6 +244,10 @@ pub fn build_mesh(scan: &CScan, options: MeshOptions) -> Result<SurfaceMesh> {
     for (start, end) in edges.into_iter().filter(|&(a, b)| !set.contains(&(b, a))) {
         faces.push([start + count, end + count, end]);
         faces.push([start + count, end, start]);
+    }
+    // Base au-dessus de la surface : le solide serait retourné, les triangles sont réorientés.
+    if options.inverted {
+        faces.iter_mut().for_each(|f| f.swap(1, 2));
     }
     Ok(SurfaceMesh {
         vertices,

@@ -43,3 +43,4 @@ parameters:
   sound_velocity: 5920
 display:
   palette: rainbow256
+  z_inverted: true

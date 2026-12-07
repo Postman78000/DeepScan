@@ -101,7 +101,8 @@ class Application {
     this.map = new MapView(mapCanvas);
     const mapPage = h("div", { class: "page column" },
       h("div", { class: "bar" }, regionLabel, this.annotate, this.cutSelect,
-        h("button", { type: "button", onclick: () => this.map.fit() }, t("map.fit")), this.warning),
+        h("button", { type: "button", onclick: () => this.map.fit() }, t("map.fit")),
+        h("span", { class: "note" }, t("map.markerHint")), this.warning),
       h("div", { class: "plot" }, mapCanvas, this.legend),
     );
     regionCheck.addEventListener("change", () => this.map.toggleRegion(regionCheck.checked));

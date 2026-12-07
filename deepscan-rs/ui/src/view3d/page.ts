@@ -58,7 +58,7 @@ export class SurfacePage {
     this.sectionSlider.addEventListener("input", () => this.updateSection());
     flip.addEventListener("change", () => this.updateSection());
 
-    const views = (["top", "front", "side", "iso"] as StandardView[]).map((name) =>
+    const views = (["top", "bottom", "front", "side", "iso"] as StandardView[]).map((name) =>
       h("button", { type: "button", onclick: () => this.view?.view(name) }, t(`surface.${name}`)));
     this.element = h("div", { class: "page column" },
       h("div", { class: "bar" }, solidLabel, this.mode, this.projection, gridLabel,

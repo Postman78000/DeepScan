@@ -9,7 +9,7 @@
 
 use super::{prepare_output, write_file, Provenance};
 use crate::model::CScan;
-use crate::processing::surface::{base_height, fill_holes, height, quad_mask, QuadMask};
+use crate::processing::surface::{base_height, fill_holes, quad_mask, QuadMask};
 use crate::settings::ViewSettings;
 use crate::{Error, Result};
 use std::collections::{BTreeMap, HashMap};
@@ -393,6 +393,9 @@ fn step_string(text: &str) -> String {
 struct Writer {
     data: String,
     last: usize,
+    /// Demi-tour autour de l'axe X des points et directions 3D (valeurs vers le bas). Une
+    /// rotation conserve l'orientation des faces : la topologie du solide reste la même.
+    turned: bool,
 }
 
 impl Writer {
@@ -402,13 +405,20 @@ impl Writer {
         self.last
     }
 
+    fn oriented(&self, p: &[f64]) -> String {
+        match *p {
+            [x, y, z] if self.turned => reals(&[x, 0.0 - y, 0.0 - z]),
+            _ => reals(p),
+        }
+    }
+
     fn point(&mut self, p: &[f64]) -> usize {
-        let text = reals(p);
+        let text = self.oriented(p);
         self.add(format_args!("CARTESIAN_POINT('',({text}))"))
     }
 
     fn direction(&mut self, d: &[f64]) -> usize {
-        let text = reals(d);
+        let text = self.oriented(d);
         self.add(format_args!("DIRECTION('',({text}))"))
     }
 
@@ -461,8 +471,11 @@ struct Brep<'a> {
 }
 
 impl<'a> Brep<'a> {
-    fn new(surface: &'a Surface, base: f64) -> Brep<'a> {
-        let mut writer = Writer::default();
+    fn new(surface: &'a Surface, base: f64, turned: bool) -> Brep<'a> {
+        let mut writer = Writer {
+            turned,
+            ..Writer::default()
+        };
         let nx = surface.x.len();
         let mut rows = Vec::with_capacity(nx);
         for i in 0..nx {
@@ -771,6 +784,8 @@ impl<'a> Brep<'a> {
     /// Structure de produit, unités et représentation autour des formes.
     fn finish(mut self, shapes: &[usize], solid: bool, name: &str) -> String {
         let w = &mut self.writer;
+        // Le repère du modèle, lui, ne tourne pas.
+        w.turned = false;
         let name = step_string(name);
         let length = w.add("(LENGTH_UNIT()NAMED_UNIT(*)SI_UNIT(.MILLI.,.METRE.))");
         let angle = w.add("(NAMED_UNIT(*)PLANE_ANGLE_UNIT()SI_UNIT($,.RADIAN.))");
@@ -845,12 +860,31 @@ pub fn build_step(scan: &CScan, settings: &ViewSettings, options: StepOptions) -
             "Grille trop grande pour un export STEP".into(),
         ));
     }
-    let filled_values = fill_holes(&scan.values, cols)?;
-    let mask = if options.filled {
+    let mut filled_values = fill_holes(&scan.values, cols)?;
+    let mut mask = if options.filled {
         QuadMask::full(rows - 1, cols - 1)
     } else {
         quad_mask(&scan.values, rows, cols)
     };
+    // Valeurs vers le bas : la pièce est construite retournée, face contrôlée en bas et Index
+    // changé de signe, puis remise en place par un demi-tour à l'écriture des coordonnées.
+    let mut index = scan.index.clone();
+    if settings.z_inverted {
+        index = index.iter().rev().map(|&y| -y).collect();
+        filled_values = filled_values
+            .chunks(cols)
+            .rev()
+            .flatten()
+            .copied()
+            .collect();
+        mask.cells = mask
+            .cells
+            .chunks(mask.cols)
+            .rev()
+            .flatten()
+            .copied()
+            .collect();
+    }
     if !mask.any() {
         return Err(Error::Export(
             "Aucune surface continue : pas quatre cellules voisines mesurées".into(),
@@ -877,13 +911,10 @@ pub fn build_step(scan: &CScan, settings: &ViewSettings, options: StepOptions) -
         )));
     }
 
-    let z: Vec<f64> = filled_values
-        .iter()
-        .map(|&v| height(v, settings.z_inverted, 1.0))
-        .collect();
-    let surface = Surface::interpolate(&scan.scan, &scan.index, z, options.degree);
-    let base = base_height(surface.minimum(), settings.z_inverted);
-    let mut brep = Brep::new(&surface, base);
+    let surface = Surface::interpolate(&scan.scan, &index, filled_values, options.degree);
+    let minimum = surface.minimum();
+    let base = base_height(minimum, minimum, false);
+    let mut brep = Brep::new(&surface, base, settings.z_inverted);
     let mut shapes = Vec::with_capacity(components.len());
     for mut loops in components.into_values() {
         // Le contour extérieur (aire positive) doit venir en premier.

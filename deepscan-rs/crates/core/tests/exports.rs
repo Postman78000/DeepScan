@@ -226,6 +226,53 @@ fn step_variants() {
     }
 }
 
+/// Coordonnées des points 3D d'un fichier STEP.
+fn step_points(content: &str) -> Vec<[f64; 3]> {
+    content
+        .lines()
+        .filter_map(|l| l.split_once("=CARTESIAN_POINT('',("))
+        .filter_map(|(_, rest)| {
+            let values: Vec<f64> = rest
+                .trim_end_matches([';', ')'])
+                .split(',')
+                .map(|v| v.parse().unwrap())
+                .collect();
+            values.try_into().ok()
+        })
+        .collect()
+}
+
+#[test]
+fn step_values_downward_keeps_the_part_in_place() {
+    let scan = small(&[
+        vec!["6", "6", "6"],
+        vec!["6", "2", "6"],
+        vec!["4", "6", "6"],
+    ]);
+    let mut settings = ViewSettings::for_scan(&scan);
+    let options = StepOptions {
+        solid: true,
+        ..Default::default()
+    };
+    for (inverted, low, high) in [(false, 0.0, 6.0), (true, -6.0, 0.0)] {
+        settings.z_inverted = inverted;
+        let content = build_step(&scan, &settings, options).unwrap();
+        check_step_syntax(&content);
+        let points = step_points(&content);
+        // Le premier point est un pôle ou un sommet, le dernier le repère du modèle.
+        let range = |k: usize| {
+            points[..points.len() - 1]
+                .iter()
+                .fold((f64::MAX, f64::MIN), |(a, b), p| (a.min(p[k]), b.max(p[k])))
+        };
+        assert_eq!(range(2), (low, high));
+        assert_eq!(range(1), (scan.index[0], scan.index[2]));
+        // Chaque mesure reste à sa position Scan et Index.
+        let z = if inverted { -4.0 } else { 4.0 };
+        assert!(points.contains(&[scan.scan[0], scan.index[0], z]));
+    }
+}
+
 #[test]
 fn step_islands_and_refusals() {
     let mut ring = vec![vec!["3"; 9]; 9];
