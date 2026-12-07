@@ -1,5 +1,19 @@
 # Historique des versions
 
+## Version 2.1.0 — 7 décembre 2026
+
+### Évolutions
+
+- double-clic droit sur la carte 2D pour afficher la mesure et les positions Scan et Index du point.
+- les palettes .pal d'ESPalette (OmniScan V1 texte et V2 XML) peuvent être importées.
+- bouton « Dessous » dans la vue 3D.
+
+### Corrections
+
+- en 3D et dans les exports STL, STEP et OBJ, la face contrôlée d'une pièce est désormais au-dessus (épaisseur et profondeur).
+
+Téléchargement : [DeepScan_2.1.0_x64-setup.exe](https://github.com/Postman78000/DeepScan/releases/download/v2.1.0/DeepScan_2.1.0_x64-setup.exe)
+
 ## Version 2.0.0 — 29 novembre 2026
 
 ### Évolutions
