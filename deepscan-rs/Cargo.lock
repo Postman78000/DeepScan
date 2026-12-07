@@ -681,7 +681,7 @@ dependencies = [
 
 [[package]]
 name = "deepscan-cli"
-version = "2.0.0"
+version = "2.1.0"
 dependencies = [
  "clap",
  "deepscan-core",
@@ -689,7 +689,7 @@ dependencies = [
 
 [[package]]
 name = "deepscan-core"
-version = "2.0.0"
+version = "2.1.0"
 dependencies = [
  "chrono",
  "encoding_rs",
@@ -709,7 +709,7 @@ dependencies = [
 
 [[package]]
 name = "deepscan-desktop"
-version = "2.0.0"
+version = "2.1.0"
 dependencies = [
  "deepscan-core",
  "serde",
